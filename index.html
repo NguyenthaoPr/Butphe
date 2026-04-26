@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Bút phê</title>
+<script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+
+<style>
+body {
+  font-family: -apple-system;
+  padding: 20px;
+  background: #eef3f7;
+}
+.box {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+}
+textarea {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+}
+button {
+  width: 100%;
+  padding: 14px;
+  background: #0a7ea4;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+<h3>🌿 Bút phê Giám đốc</h3>
+
+<input type="file" id="file" accept="application/pdf"><br><br>
+
+<textarea id="noidung" placeholder="Nhập nội dung..."></textarea><br><br>
+
+<button onclick="run()">Tạo PDF</button>
+</div>
+
+<script>
+async function run() {
+  try {
+    const file = document.getElementById('file').files[0];
+    const nd = document.getElementById('noidung').value.trim();
+
+    if (!file || !nd) {
+      alert("Chưa nhập đủ!");
+      return;
+    }
+
+    const pdfBytes = await file.arrayBuffer();
+    const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes);
+    const page = pdfDoc.getPages()[0];
+
+    // 🌿 ngày
+    const d = new Date();
+    const date = `Điện Bàn, ngày ${d.getDate()} tháng ${d.getMonth()+1} năm ${d.getFullYear()}`;
+
+    // 🌿 nội dung
+    const text = `Kính chuyển:
+- Lãnh đạo;
+- Các đơn vị;
+- ${nd};
+- Lưu Văn thư.
+
+${date}
+
+GIÁM ĐỐC
+
+Nguyễn Thanh Thảo`;
+
+    // 🌿 vẽ thành ảnh (KHÔNG lỗi font)
+    const canvas = document.createElement("canvas");
+    canvas.width = 900;
+    canvas.height = 500;
+    const ctx = canvas.getContext("2d");
+
+    ctx.fillStyle = "black";
+    ctx.font = "22px Arial";
+
+    const lines = text.split("\n");
+    let y = 40;
+    for (let line of lines) {
+      ctx.fillText(line, 20, y);
+      y += 28;
+    }
+
+    const imgData = canvas.toDataURL("image/png");
+    const imgBytes = await fetch(imgData).then(res => res.arrayBuffer());
+    const img = await pdfDoc.embedPng(imgBytes);
+
+    page.drawImage(img, {
+      x: 30,
+      y: 100,
+      width: 450,
+      height: 300
+    });
+
+    const finalPdf = await pdfDoc.save();
+
+    // 🌿 tải file (KHÔNG dùng window.open)
+    const blob = new Blob([finalPdf], { type: "application/pdf" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "butphe.pdf";
+    a.click();
+
+  } catch (e) {
+    alert("Lỗi: " + e.message);
+  }
+}
+</script>
+
+</body>
+</html>
